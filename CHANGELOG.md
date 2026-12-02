@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.15a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.15a1) (2026-12-02)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.14a1...1.3.15a1)
+
+**Merged pull requests:**
+
+- fix\(gui\): clear the search spinner when a search ends without playback [\#221](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/221) ([mikejgray](https://github.com/mikejgray))
+
 ## [1.3.14a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.14a1) (2026-09-25)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.13a1...1.3.14a1)
