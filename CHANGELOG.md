@@ -1,11 +1,20 @@
 # Changelog
 
+## [1.3.16a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.16a1) (2026-12-03)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.15a1...1.3.16a1)
+
+**Merged pull requests:**
+
+- fix: replace ovos-audio-plugin-simple with ovos-media-plugin-cli in extractors [\#224](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/224) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.3.15a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.15a1) (2026-12-02)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.14a1...1.3.15a1)
 
 **Merged pull requests:**
 
+- fix\(deps\): allow ovos-plugin-manager 3 [\#222](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/222) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - fix\(gui\): clear the search spinner when a search ends without playback [\#221](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/221) ([mikejgray](https://github.com/mikejgray))
 
 ## [1.3.14a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.14a1) (2026-09-25)
