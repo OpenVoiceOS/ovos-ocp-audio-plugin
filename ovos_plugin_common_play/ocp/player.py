@@ -361,6 +361,9 @@ class OCPMediaPlayer(OVOSAbstractApplication):
             track = dict2entry(track)
         if not isinstance(track, (MediaEntry, Playlist, PluginStream)):
             raise TypeError(f"Expected MediaEntry/Playlist, got: {track}")
+        # keep the search spinner up through stream extraction;
+        # show_player() swaps it for the player page
+        self.gui.cancel_search_spinner_removal()
         if isinstance(track, Playlist) and not playlist:
             playlist = track
             track = playlist[0]
@@ -542,10 +545,10 @@ class OCPMediaPlayer(OVOSAbstractApplication):
             return
         self.pause()  # make more responsive
 
-        if self.shuffle:
-            # TODO: Should skipping back get a random track instead of previous?
-            self.play_shuffle()
-        elif not self.playlist.is_first_track:
+        # NOTE: skipping backwards intentionally does NOT re-shuffle,
+        # it always walks to the actual previous track in playlist order
+        # https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/issues/70
+        if not self.playlist.is_first_track:
             self.playlist.prev_track()
             self.set_now_playing(self.playlist.current_track)
             LOG.debug(f"Previous track index: {self.playlist.position}")
