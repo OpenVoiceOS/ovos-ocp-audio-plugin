@@ -28,6 +28,8 @@ class OCPSearch(OCPAbstractComponent):
                        self.handle_search_start)
         self.add_event("ovos.common_play.search.end",
                        self.handle_search_end)
+        self.add_event("ovos.common_play.search.response",
+                       self.handle_search_response)
 
     def handle_search_start(self, message):
         self.gui.notify_search_status("Searching...")
@@ -37,11 +39,22 @@ class OCPSearch(OCPAbstractComponent):
         # request; show_player() replaces the spinner if playback follows
         self.gui.schedule_search_spinner_removal()
 
+    def handle_search_response(self, message):
+        # the OCP pipeline answers a GUI search with all results; show them
+        results = message.data.get("results") or []
+        if not results:
+            return
+        self.gui.cancel_search_spinner_removal()
+        self._player.media.search_playlist.replace(results)
+        self.gui.update_search_results()
+        self.gui.manage_display("disambiguation")
+
     def shutdown(self):
         self.remove_event("ovos.common_play.announce")
         self.remove_event("ovos.common_play.skills.detach")
         self.remove_event("ovos.common_play.search.start")
         self.remove_event("ovos.common_play.search.end")
+        self.remove_event("ovos.common_play.search.response")
 
     def handle_skill_announce(self, message):
         skill_id = message.data.get("skill_id")
