@@ -4,6 +4,7 @@ from threading import Event
 from unittest.mock import patch
 
 from ovos_bus_client import Message
+from ovos_bus_client.session import Session
 from ovos_utils.fakebus import FakeBus
 
 from ovos_plugin_common_play.ocp.player import OCPMediaPlayer
@@ -59,6 +60,44 @@ class TestSearchSpinner(unittest.TestCase):
         self.bus.emit(Message("ovos.common_play.search.start"))
         time.sleep(GRACE * 3)
         self.assertFalse(self.busy_removed.is_set())
+
+
+@patch("ovos_plugin_common_play.ocp.gui.SEARCH_SPINNER_GRACE_SECONDS", GRACE)
+class TestSearchSpinnerPerSession(unittest.TestCase):
+    """The busy page closes in the session that searched."""
+
+    def setUp(self):
+        self.bus = FakeBus()
+        self.player = OCPMediaPlayer(self.bus, settings={'disable_mpris': True})
+        self.addCleanup(self.player.shutdown)
+        self.removed = []  # session ids
+        self.bus.on("gui.page.delete", lambda m: self.removed.append(
+            m.context["session"]["session_id"]))
+
+    def search(self, session_id, *phases):
+        for phase in phases:
+            self.bus.emit(Message(f"ovos.common_play.search.{phase}", {},
+                                  {"session": Session(session_id).serialize()}))
+
+    def test_the_page_closes_in_the_session_that_searched(self):
+        self.search("kitchen", "start", "end")
+        time.sleep(GRACE * 5)
+        self.assertEqual(["kitchen"], self.removed)
+
+    def test_a_second_session_does_not_keep_the_page_of_the_first(self):
+        self.search("kitchen", "start", "end")
+        self.search("office", "start")
+        time.sleep(GRACE * 5)
+        self.assertEqual(["kitchen"], self.removed)
+        self.search("office", "end")
+        time.sleep(GRACE * 5)
+        self.assertEqual(["kitchen", "office"], self.removed)
+
+    def test_nothing_is_removed_after_the_shutdown(self):
+        self.search("kitchen", "start", "end")
+        self.player.gui.shutdown()
+        time.sleep(GRACE * 5)
+        self.assertEqual([], self.removed)
 
 
 if __name__ == "__main__":

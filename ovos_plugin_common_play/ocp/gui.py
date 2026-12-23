@@ -3,9 +3,11 @@ import time
 from os.path import join, dirname
 from threading import Lock, Timer
 from time import sleep
+from typing import Dict, Optional
 
 from ovos_bus_client.apis.gui import GUIInterface
-from ovos_bus_client.message import Message
+from ovos_bus_client.message import Message, dig_for_message
+from ovos_bus_client.session import SessionManager
 from ovos_config import Configuration
 from ovos_bus_client.apis.events import EventSchedulerInterface
 from ovos_utils.log import LOG
@@ -39,7 +41,7 @@ class OCPMediaPlayerGUI(GUIInterface):
         self.search_mode_is_app = False
         self.persist_home_display = False
         self.event_scheduler_interface = None
-        self._search_spinner_timer = None
+        self._search_spinner_timers: Dict[str, Timer] = {}  # by session id
         self._search_spinner_lock = Lock()
 
     def bind(self, player):
@@ -99,7 +101,9 @@ class OCPMediaPlayerGUI(GUIInterface):
         return "PlayerLoader"
 
     def shutdown(self):
-        self.cancel_search_spinner_removal()
+        with self._search_spinner_lock:
+            while self._search_spinner_timers:
+                self._search_spinner_timers.popitem()[1].cancel()
         self.bus.remove("ovos.common_play.playback_time",
                         self.handle_sync_seekbar)
         super().shutdown()
@@ -436,28 +440,36 @@ class OCPMediaPlayerGUI(GUIInterface):
 
         Called when a search ends: without results nothing else would ever
         remove the spinner."""
+        message = dig_for_message()
+        session_id = SessionManager.get(message).session_id
         timer = Timer(SEARCH_SPINNER_GRACE_SECONDS,
-                      lambda: self._expire_search_spinner(timer))
+                      lambda: self._expire_search_spinner(timer, session_id, message))
         timer.daemon = True
         with self._search_spinner_lock:
-            if self._search_spinner_timer:
-                self._search_spinner_timer.cancel()
-            self._search_spinner_timer = timer
+            pending = self._search_spinner_timers.get(session_id)
+            if pending:
+                pending.cancel()
+            self._search_spinner_timers[session_id] = timer
         timer.start()
 
-    def _expire_search_spinner(self, timer):
+    def _expire_search_spinner(self, timer: Timer, session_id: str,
+                               message: Optional[Message]):
+        """@param message: the search end. The GUI interface finds it in this
+        frame and removes the page of its session."""
         with self._search_spinner_lock:
             # superseded by a newer search or play request after it fired
-            if self._search_spinner_timer is not timer:
+            if self._search_spinner_timers.get(session_id) is not timer:
                 return
-            self._search_spinner_timer = None
+            del self._search_spinner_timers[session_id]
         self.remove_page("busy")
 
     def cancel_search_spinner_removal(self):
+        """Keep the busy page of the session of the message being handled."""
+        session_id = SessionManager.get(dig_for_message()).session_id
         with self._search_spinner_lock:
-            if self._search_spinner_timer:
-                self._search_spinner_timer.cancel()
-                self._search_spinner_timer = None
+            timer = self._search_spinner_timers.pop(session_id, None)
+            if timer:
+                timer.cancel()
 
     def remove_search_spinner(self):
         self.cancel_search_spinner_removal()
