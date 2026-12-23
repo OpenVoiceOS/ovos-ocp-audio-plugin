@@ -11,7 +11,7 @@ from ovos_workshop.app import OVOSAbstractApplication
 
 from ovos_config import Configuration
 from ovos_plugin_common_play.ocp.constants import OCP_ID
-from ovos_plugin_common_play.ocp.gui import OCPMediaPlayerGUI
+from ovos_plugin_common_play.ocp.gui import OCPMediaPlayerGUI, SEARCH_BUSY_SECONDS
 from ovos_plugin_common_play.ocp.media import NowPlaying
 from ovos_plugin_common_play.ocp.mpris import MprisPlayerCtl
 from ovos_plugin_common_play.ocp.search import OCPSearch
@@ -345,6 +345,8 @@ class OCPMediaPlayer(OVOSAbstractApplication):
         """
         LOG.warning(f"Failed to play: {self.now_playing}")
         self.gui.show_playback_error()
+        # without a next track, no player page replaces the busy page
+        self.gui.show_busy("Loading...", persist=SEARCH_BUSY_SECONDS)
         self.play_next()
 
     # media controls
@@ -361,9 +363,8 @@ class OCPMediaPlayer(OVOSAbstractApplication):
             track = dict2entry(track)
         if not isinstance(track, (MediaEntry, Playlist, PluginStream)):
             raise TypeError(f"Expected MediaEntry/Playlist, got: {track}")
-        # keep the search spinner up through stream extraction;
-        # show_player() swaps it for the player page
-        self.gui.cancel_search_spinner_removal()
+        # stays through the stream extraction, until show_player()
+        self.gui.show_busy("Loading...")
         if isinstance(track, Playlist) and not playlist:
             playlist = track
             track = playlist[0]

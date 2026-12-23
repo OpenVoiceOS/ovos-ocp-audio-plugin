@@ -1,13 +1,11 @@
 import enum
 import time
 from os.path import join, dirname
-from threading import Lock, Timer
 from time import sleep
-from typing import Dict, Optional
+from typing import Union
 
 from ovos_bus_client.apis.gui import GUIInterface
-from ovos_bus_client.message import Message, dig_for_message
-from ovos_bus_client.session import SessionManager
+from ovos_bus_client.message import Message
 from ovos_config import Configuration
 from ovos_bus_client.apis.events import EventSchedulerInterface
 from ovos_utils.log import LOG
@@ -15,10 +13,9 @@ from ovos_utils.ocp import MediaState, TrackState, PlaybackType, MediaType, Play
 from ovos_plugin_common_play.ocp.constants import OCP_ID
 from ovos_plugin_common_play.ocp.utils import is_qtav_available
 
-# how long the "busy" page outlives ovos.common_play.search.end; a play request
-# arriving within this window cancels the removal so show_player() replaces the
-# spinner directly (the pipeline syncs with the player for up to 1s in between)
-SEARCH_SPINNER_GRACE_SECONDS = 3
+# seconds that the "busy" page outlives a search. The play request, if any,
+# comes up to 1 second after the end of the search
+SEARCH_BUSY_SECONDS = 3
 
 
 class VideoPlayerBackend(str, enum.Enum):
@@ -41,8 +38,6 @@ class OCPMediaPlayerGUI(GUIInterface):
         self.search_mode_is_app = False
         self.persist_home_display = False
         self.event_scheduler_interface = None
-        self._search_spinner_timers: Dict[str, Timer] = {}  # by session id
-        self._search_spinner_lock = Lock()
 
     def bind(self, player):
         self.player = player
@@ -101,9 +96,6 @@ class OCPMediaPlayerGUI(GUIInterface):
         return "PlayerLoader"
 
     def shutdown(self):
-        with self._search_spinner_lock:
-            while self._search_spinner_timers:
-                self._search_spinner_timers.popitem()[1].cancel()
         self.bus.remove("ovos.common_play.playback_time",
                         self.handle_sync_seekbar)
         super().shutdown()
@@ -188,7 +180,7 @@ class OCPMediaPlayerGUI(GUIInterface):
         # This is to ensure that the user always returns to the player when they are playing a track
 
         # The search_spinner_page will be shown when the user is searching for a track
-        # and will be hidden when the search is complete
+        # and closes a few seconds after the search, unless a player page replaces it
 
         # Player:
         # Player loader will always be shown at Protocol level index 1
@@ -270,7 +262,6 @@ class OCPMediaPlayerGUI(GUIInterface):
 
     def show_home(self, app_mode=True):
         self.update_ocp_skills()
-        self.remove_search_spinner()
 
         sleep(0.2)
         self.manage_display("home")
@@ -289,9 +280,7 @@ class OCPMediaPlayerGUI(GUIInterface):
         super().release()
 
     def show_player(self):
-        # Always clear the spinner before showing the player
         self.persist_home_display = True
-        self.remove_search_spinner()
 
         check_backend = self._get_player_page()
         if self.get("playerBackend", "") != check_backend:
@@ -429,51 +418,13 @@ class OCPMediaPlayerGUI(GUIInterface):
         if show_results:
             self.manage_display("playlist", timeout=60)
 
-    def notify_search_status(self, text):
-        # a removal still pending from a previous search must not hide this one
-        self.cancel_search_spinner_removal()
+    def show_busy(self, text: str, persist: Union[bool, int] = True):
+        """Show the busy page in the session of the message being handled.
+
+        @param persist: seconds until ovos-gui closes the page in that session,
+            or True to keep it until another page replaces it"""
         self["footer_text"] = text
-        self.show_page("busy", override_idle=True)
-
-    def schedule_search_spinner_removal(self):
-        """Remove the busy page soon unless playback is requested first.
-
-        Called when a search ends: without results nothing else would ever
-        remove the spinner."""
-        message = dig_for_message()
-        session_id = SessionManager.get(message).session_id
-        timer = Timer(SEARCH_SPINNER_GRACE_SECONDS,
-                      lambda: self._expire_search_spinner(timer, session_id, message))
-        timer.daemon = True
-        with self._search_spinner_lock:
-            pending = self._search_spinner_timers.get(session_id)
-            if pending:
-                pending.cancel()
-            self._search_spinner_timers[session_id] = timer
-        timer.start()
-
-    def _expire_search_spinner(self, timer: Timer, session_id: str,
-                               message: Optional[Message]):
-        """@param message: the search end. The GUI interface finds it in this
-        frame and removes the page of its session."""
-        with self._search_spinner_lock:
-            # superseded by a newer search or play request after it fired
-            if self._search_spinner_timers.get(session_id) is not timer:
-                return
-            del self._search_spinner_timers[session_id]
-        self.remove_page("busy")
-
-    def cancel_search_spinner_removal(self):
-        """Keep the busy page of the session of the message being handled."""
-        session_id = SessionManager.get(dig_for_message()).session_id
-        with self._search_spinner_lock:
-            timer = self._search_spinner_timers.pop(session_id, None)
-            if timer:
-                timer.cancel()
-
-    def remove_search_spinner(self):
-        self.cancel_search_spinner_removal()
-        self.remove_page("busy")
+        self.show_page("busy", override_idle=persist)
 
     def remove_homescreen(self):
         self.release()
@@ -521,7 +472,6 @@ class OCPExternalGuiInterface(GUIInterface):
         self.show_screen("home", override_idle, override_animations)
 
     def show_player(self, override_idle=False, override_animations=False):
-        self.remove_search_spinner()
         self.show_screen("player", override_idle, override_animations)
 
     def show_extra(self, override_idle=False, override_animations=False):
