@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.17a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.17a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.16a1...1.3.17a1)
+
+**Merged pull requests:**
+
+- ci: publish the alpha when a fork pull request is merged [\#228](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/228) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: show OCP pipeline search results in the GUI [\#227](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/227) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.3.16a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.16a1) (2026-12-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.15a1...1.3.16a1)

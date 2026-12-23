@@ -6,6 +6,7 @@ from ovos_utils.log import LOG
 from ovos_utils.ocp import MediaType, Playlist
 
 from ovos_plugin_common_play.ocp.base import OCPAbstractComponent
+from ovos_plugin_common_play.ocp.utils import require_default_session
 
 
 class OCPSearch(OCPAbstractComponent):
@@ -28,6 +29,8 @@ class OCPSearch(OCPAbstractComponent):
                        self.handle_search_start)
         self.add_event("ovos.common_play.search.end",
                        self.handle_search_end)
+        self.add_event("ovos.common_play.search.response",
+                       self.handle_search_response)
 
     def handle_search_start(self, message):
         self.gui.notify_search_status("Searching...")
@@ -37,11 +40,27 @@ class OCPSearch(OCPAbstractComponent):
         # request; show_player() replaces the spinner if playback follows
         self.gui.schedule_search_spinner_removal()
 
+    @property
+    def validate_source(self):
+        return self._player.validate_source
+
+    @require_default_session()
+    def handle_search_response(self, message):
+        # the OCP pipeline answers a GUI search with all results; show them
+        results = message.data.get("results") or []
+        if not results:
+            return
+        self.gui.cancel_search_spinner_removal()
+        self._player.media.search_playlist.replace(results)
+        self.gui.update_search_results()
+        self.gui.manage_display("disambiguation")
+
     def shutdown(self):
         self.remove_event("ovos.common_play.announce")
         self.remove_event("ovos.common_play.skills.detach")
         self.remove_event("ovos.common_play.search.start")
         self.remove_event("ovos.common_play.search.end")
+        self.remove_event("ovos.common_play.search.response")
 
     def handle_skill_announce(self, message):
         skill_id = message.data.get("skill_id")
