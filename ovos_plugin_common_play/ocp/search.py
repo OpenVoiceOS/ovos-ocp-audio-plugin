@@ -45,9 +45,10 @@ class OCPSearch(OCPAbstractComponent):
     @require_default_session()
     def _return_to_player(self, message):
         """Show the media that still plays. The player is the local one, so a
-        search in another session does not get its page."""
+        search in another session does not get its page. The results page
+        comes from another thread and must be the last one, so do not wait."""
         if self._player.state != PlayerState.STOPPED:
-            self.gui.show_player()
+            self.gui.show_player_pages()
 
     @property
     def validate_source(self):

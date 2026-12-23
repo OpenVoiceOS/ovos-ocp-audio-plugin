@@ -225,7 +225,7 @@ class OCPMediaPlayerGUI(GUIInterface):
 
         elif page_requested == "player":
             self["playerBackend"] = self._get_player_page()
-            self.show_pages(self._get_pages_to_display(), 0, override_idle=True, override_animations=True)
+            self.show_player_pages()
 
         elif page_requested == "playlist":
             self._show_suggestion_playlist()
@@ -288,6 +288,10 @@ class OCPMediaPlayerGUI(GUIInterface):
 
         sleep(0.2)
         self.manage_display("player")
+
+    def show_player_pages(self):
+        """Show the pages of the player at once, without the waits of `show_player`."""
+        self.show_pages(self._get_pages_to_display(), 0, override_idle=True, override_animations=True)
 
     # page helpers
     def _get_player_page(self):

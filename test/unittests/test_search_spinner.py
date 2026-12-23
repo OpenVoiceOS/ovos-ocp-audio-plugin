@@ -1,6 +1,7 @@
 """The busy page of a search, on the namespace stacks of the real ovos-gui."""
 import time
 import unittest
+from threading import Thread
 from unittest.mock import patch
 
 from ovos_bus_client import Message
@@ -102,6 +103,24 @@ class TestSearchBusyPage(unittest.TestCase):
                 self.send("search.end")
                 time.sleep(SECONDS * 2)
                 self.assertEqual("PlayerLoader", self.pages()[0])
+
+    def test_the_results_of_a_search_during_music_stay(self):
+        # the bus client runs each handler in a thread of its own
+        for gap in (0.01, 0.1):
+            with self.subTest(gap=gap):
+                self.player.state = PlayerState.PLAYING
+                self.send("search.start")
+                end = Thread(target=self.send, args=("search.end",))
+                response = Thread(target=self.send, args=("search.response",),
+                                  kwargs={"data": {"results": [track]}})
+                end.start()
+                time.sleep(gap)
+                response.start()
+                end.join()
+                response.join()
+                self.assertEqual(["SuggestionsView"], self.pages())
+                time.sleep(SECONDS * 2)
+                self.assertEqual(["SuggestionsView"], self.pages())
 
     def test_a_search_of_a_satellite_leaves_the_local_player_page(self):
         self.player.validate_source = True
