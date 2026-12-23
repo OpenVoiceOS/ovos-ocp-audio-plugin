@@ -7,6 +7,7 @@ from ovos_bus_client import Message
 from ovos_bus_client.session import Session
 from ovos_gui.namespace import NamespaceManager
 from ovos_utils.fakebus import FakeBus
+from ovos_utils.ocp import PlayerState
 
 from ovos_plugin_common_play.ocp.constants import OCP_ID
 from ovos_plugin_common_play.ocp.player import OCPMediaPlayer
@@ -90,6 +91,26 @@ class TestSearchBusyPage(unittest.TestCase):
         with patch.object(self.player, "validate_stream", return_value=True):
             self.send("play", data={"media": track})
         time.sleep(SECONDS * 2)
+        self.assertEqual("PlayerLoader", self.pages()[0])
+
+    def test_a_search_without_results_during_music_returns_to_the_player(self):
+        for state in (PlayerState.PLAYING, PlayerState.PAUSED):
+            with self.subTest(state=state):
+                self.player.state = state
+                self.send("search.start")
+                self.assertEqual(["busy"], self.pages())
+                self.send("search.end")
+                time.sleep(SECONDS * 2)
+                self.assertEqual("PlayerLoader", self.pages()[0])
+
+    def test_a_search_of_a_satellite_leaves_the_local_player_page(self):
+        self.player.validate_source = True
+        self.player.state = PlayerState.PLAYING
+        self.player.gui.show_player()
+        self.send("search.start", "kitchen")
+        self.send("search.end", "kitchen")
+        self.assertEqual(["busy"], self.pages("kitchen"))
+        self.wait_for_rest("kitchen")
         self.assertEqual("PlayerLoader", self.pages()[0])
 
     def test_the_page_closes_when_the_only_track_does_not_play(self):

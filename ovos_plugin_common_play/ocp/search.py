@@ -3,7 +3,7 @@ from threading import RLock
 
 from ovos_bus_client.message import Message
 from ovos_utils.log import LOG
-from ovos_utils.ocp import MediaType, Playlist
+from ovos_utils.ocp import MediaType, PlayerState, Playlist
 
 from ovos_plugin_common_play.ocp.base import OCPAbstractComponent
 from ovos_plugin_common_play.ocp.gui import SEARCH_BUSY_SECONDS
@@ -40,6 +40,14 @@ class OCPSearch(OCPAbstractComponent):
         # results or not, the pipeline sends search.end before any play
         # request, and that request keeps the page
         self.gui.show_busy("Searching...", persist=SEARCH_BUSY_SECONDS)
+        self._return_to_player(message)
+
+    @require_default_session()
+    def _return_to_player(self, message):
+        """Show the media that still plays. The player is the local one, so a
+        search in another session does not get its page."""
+        if self._player.state != PlayerState.STOPPED:
+            self.gui.show_player()
 
     @property
     def validate_source(self):
