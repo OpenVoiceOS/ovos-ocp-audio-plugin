@@ -6,6 +6,7 @@ from ovos_utils.log import LOG
 from ovos_utils.ocp import MediaType, Playlist
 
 from ovos_plugin_common_play.ocp.base import OCPAbstractComponent
+from ovos_plugin_common_play.ocp.utils import require_default_session
 
 
 class OCPSearch(OCPAbstractComponent):
@@ -39,6 +40,11 @@ class OCPSearch(OCPAbstractComponent):
         # request; show_player() replaces the spinner if playback follows
         self.gui.schedule_search_spinner_removal()
 
+    @property
+    def validate_source(self):
+        return self._player.validate_source
+
+    @require_default_session()
     def handle_search_response(self, message):
         # the OCP pipeline answers a GUI search with all results; show them
         results = message.data.get("results") or []
