@@ -69,7 +69,7 @@ The player answers `ovos.common_play.SEI.get` with the list of extractor identif
 3. The queue has a later track: play it.
 4. `merge_search` is on and the search results have more entries: play the next result that is not in the queue.
 5. Queue repeat is on: move to the start of the queue, but play the last track again. The `next` after that plays the second track.
-6. Leave playback paused, and show the list of results on the screen if there is one.
+6. Leave playback paused. If there are search results, show the page with the queue and the search results. The queue is in view.
 
 For a `SKILL` entry, `next` and `previous` go to the skill.
 For an `MPRIS` entry, they go to the other player.
@@ -80,8 +80,9 @@ On the first track, it only pauses.
 At the end of a track, the player does a `next` when `autoplay` is on and the queue has a later track.
 In the other cases, playback ends.
 
-`stop` clears the queue, stops the search and stops playback.
-The `ovos.stop` message stops the player too.
+`stop` clears the queue and stops the search.
+It also stops playback, but not for a `WEBVIEW` or `MPRIS` entry.
+The `ovos.stop` message has the same effect as `stop`.
 
 The repeat button of the screen steps through off, queue repeat and track repeat.
 
@@ -108,10 +109,15 @@ Leave `tts.ocp_cork` at `false`: the player does not act on the `cork` message, 
 The player does the commands `play`, `pause`, `resume`, `next`, `previous` and `seek` only for the `default` session.
 It does not play an `ovos.common_play.play` request from a HiveMind satellite that sends its own session.
 
-These messages act for each session:
+The player handles these messages from each session:
 
 - `ovos.stop` and `ovos.common_play.stop`
 - `ovos.common_play.playlist.play`, `ovos.common_play.search.play` and `ovos.common_play.skill.play`
+
+The player sends its audio commands in the session of the message that it handles.
+The audio service of `ovos-audio` acts only on the `default` session.
+When a stop message comes from another session, the player clears the queue, but the audio continues.
+When `playlist.play` or `search.play` comes from another session, an audio entry does not start.
 
 ## The screen
 

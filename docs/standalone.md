@@ -48,7 +48,7 @@ With an empty file, MPRIS is on and the audio backends in order are `vlc` and `s
 
 The player plays an `ovos.common_play.play` request only for the `default` session.
 It does not play that request from a HiveMind satellite that sends its own session.
-[Playback](playback.md#sessions) lists the messages that act for each session.
+[Playback](playback.md#sessions) tells you what the player does with stop and play messages from other sessions.
 
 ---
 [← Prev](mpris.md) · [Home](index.md) · [Next →](bus-messages.md)
