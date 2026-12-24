@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.18a2](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.18a2) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.18a1...1.3.18a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#232](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/pull/232) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.3.18a1](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/tree/1.3.18a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/compare/1.3.17a1...1.3.18a1)
