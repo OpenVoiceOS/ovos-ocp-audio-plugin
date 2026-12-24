@@ -3,9 +3,11 @@ from threading import RLock
 
 from ovos_bus_client.message import Message
 from ovos_utils.log import LOG
-from ovos_utils.ocp import MediaType, Playlist
+from ovos_utils.ocp import MediaType, PlayerState, Playlist
 
 from ovos_plugin_common_play.ocp.base import OCPAbstractComponent
+from ovos_plugin_common_play.ocp.gui import SEARCH_BUSY_SECONDS
+from ovos_plugin_common_play.ocp.utils import require_default_session
 
 
 class OCPSearch(OCPAbstractComponent):
@@ -26,13 +28,48 @@ class OCPSearch(OCPAbstractComponent):
                        self.handle_skill_announce)
         self.add_event("ovos.common_play.search.start",
                        self.handle_search_start)
+        self.add_event("ovos.common_play.search.end",
+                       self.handle_search_end)
+        self.add_event("ovos.common_play.search.response",
+                       self.handle_search_response)
 
     def handle_search_start(self, message):
-        self.gui.notify_search_status("Searching...")
+        self.gui.show_busy("Searching...")
+
+    def handle_search_end(self, message):
+        # results or not, the pipeline sends search.end before any play
+        # request, and that request keeps the page
+        self.gui.show_busy("Searching...", persist=SEARCH_BUSY_SECONDS)
+        self._return_to_player(message)
+
+    @require_default_session()
+    def _return_to_player(self, message):
+        """Show the media that still plays. The player is the local one, so a
+        search in another session does not get its page. The results page
+        comes from another thread and must be the last one, so do not wait."""
+        if self._player.state != PlayerState.STOPPED:
+            self.gui.show_player_pages()
+
+    @property
+    def validate_source(self):
+        return self._player.validate_source
+
+    @require_default_session()
+    def handle_search_response(self, message):
+        # the OCP pipeline answers a GUI search with all results; show them
+        results = message.data.get("results") or []
+        if not results:
+            return
+        self._player.media.search_playlist.replace(results)
+        self.gui.update_search_results()
+        self.gui.manage_display("disambiguation")
 
     def shutdown(self):
         self.remove_event("ovos.common_play.announce")
         self.remove_event("ovos.common_play.skills.detach")
+        self.remove_event("ovos.common_play.search.start")
+        self.remove_event("ovos.common_play.search.end")
+        self.remove_event("ovos.common_play.search.response")
 
     def handle_skill_announce(self, message):
         skill_id = message.data.get("skill_id")
