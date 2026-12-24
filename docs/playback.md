@@ -26,6 +26,8 @@ bus.emit(Message("ovos.common_play.stop"))
 
 A media entry is a dictionary.
 A single track needs a `uri` and a `playback` type.
+Instead of the `uri`, it can have an `extractor_id` and a `stream`, the address that this extractor reads.
+Without a `playback` type, such an entry plays as audio unless the extractor gives another type.
 `title`, `artist`, `image` and `length` describe the track on the screen.
 
 A `play` request has these keys:
