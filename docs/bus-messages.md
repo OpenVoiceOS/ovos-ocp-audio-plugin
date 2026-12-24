@@ -1,7 +1,7 @@
 # Bus messages
 
 <!-- agent-hint
-covers: each message that the player acts on or sends
+covers: each message that this package handles or sends
 source: ovos_plugin_common_play/__init__.py, ovos_plugin_common_play/ocp/
 generated: no
 verify: python3 docs/check_examples.py
@@ -34,6 +34,8 @@ A reply has the message type plus `.response`, unless the table gives another ty
 | `recognizer_loop:record_begin` | | Pause if playing |
 | `recognizer_loop:record_end` | | Resume after that pause |
 
+The player also stops on `ovos.stop`, which it handles through the application class of `ovos-workshop`.
+
 ### Queue and search results
 
 | Message | Data | Effect or reply |
@@ -55,8 +57,8 @@ A reply has the message type plus `.response`, unless the table gives another ty
 | `ovos.common_play.ping` | | Reply `ovos.common_play.pong` |
 | `ovos.common_play.SEI.get` | | Reply: `SEI`, the extractor identifiers |
 | `ovos.common_play.player.status` | | Reply: `state`, `media_state`, `shuffle`, `repeat` |
-| `ovos.common_play.get_track_length` | | Reply: `length` |
-| `ovos.common_play.get_track_position` | | Reply: `position` |
+| `ovos.common_play.get_track_length` | | Reply: `length`, in seconds when the audio service gives it, else the `length` of the track data in milliseconds |
+| `ovos.common_play.get_track_position` | | Reply: `position`, in seconds when the audio service gives it, else the last value of `ovos.common_play.playback_time` |
 | `ovos.common_play.track_info` | | Reply: the track data |
 | `ovos.common_play.list_backends` | | Reply: the audio backends |
 | `ovos.common_play.player.state` | `state` | Update the player state |
@@ -71,7 +73,7 @@ A reply has the message type plus `.response`, unless the table gives another ty
 
 | Message | Data | Effect or reply |
 | :--- | :--- | :--- |
-| `ovos.common_play.home` | | Show the home page |
+| `ovos.common_play.home` | | Show the home page, or the player page while media plays |
 | `ovos.common_play.playlist.play` | `playlistData` | Play an entry of the queue |
 | `ovos.common_play.search.play` | `playlistData` | Play a search result |
 | `ovos.common_play.skill.play` | `skill_id`, `playlist` | Show the featured media of a skill |

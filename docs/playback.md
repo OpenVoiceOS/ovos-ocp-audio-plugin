@@ -65,10 +65,10 @@ The player answers `ovos.common_play.SEI.get` with the list of extractor identif
 `next` does the first step in this list that applies:
 
 1. Track repeat is on: play the same track.
-2. Shuffle is on: play a random track of the queue. On the last track, play the next search result.
+2. Shuffle is on: play a random track of the queue. On the last track, or in a queue of one track, play the next search result, also with `merge_search` off. With no search results, `next` then fails and playback stays paused.
 3. The queue has a later track: play it.
 4. `merge_search` is on and the search results have more entries: play the next result that is not in the queue.
-5. Queue repeat is on: play the first track of the queue.
+5. Queue repeat is on: move to the start of the queue, but play the last track again. The `next` after that plays the second track.
 6. Leave playback paused, and show the list of results on the screen if there is one.
 
 For a `SKILL` entry, `next` and `previous` go to the skill.
@@ -87,9 +87,11 @@ The repeat button of the screen steps through off, queue repeat and track repeat
 
 ## Errors
 
-When an entry has an empty `uri`, or the audio service reports invalid media, the screen shows a notification.
-The player then tries the next track.
-After a media error from the audio service, it does this only with `autoplay` on.
+When the audio service reports invalid media, the screen shows a notification.
+With `autoplay` on, the player then tries the next track.
+
+A `play` request fails with an error when `media` has no `uri`, no `extractor_id` and no `playlist`.
+An empty value counts as missing, and playback does not start.
 
 ## Pause while OVOS listens or speaks
 
@@ -103,8 +105,13 @@ Leave `tts.ocp_cork` at `false`: the player does not act on the `cork` message, 
 
 ## Sessions
 
-The playback handlers of the player act only on a message of the `default` session.
-They do not play a request from a HiveMind satellite that sends its own session.
+The player does the commands `play`, `pause`, `resume`, `next`, `previous` and `seek` only for the `default` session.
+It does not play an `ovos.common_play.play` request from a HiveMind satellite that sends its own session.
+
+These messages act for each session:
+
+- `ovos.stop` and `ovos.common_play.stop`
+- `ovos.common_play.playlist.play`, `ovos.common_play.search.play` and `ovos.common_play.skill.play`
 
 ## The screen
 
@@ -117,7 +124,7 @@ The player shows them through `ovos-gui`, and a GUI client renders them.
 | Video with QtAV | `OVOSVideoPlayerQtAv` |
 | Video without QtAV | `OVOSVideoPlayer` |
 | Web page | `OVOSWebPlayer` |
-| Home page (`ovos.common_play.home`) | `Home` |
+| Home page (`ovos.common_play.home` while no media plays) | `Home` |
 | Search results and queue | `SuggestionsView` |
 
 With `video_player_backend` set to `auto`, the player picks QtAV when it finds QtAV files on its own machine.
@@ -126,7 +133,8 @@ With `app_view_timeout_enabled`, the player sends `homescreen.manager.show_activ
 
 ## Limits
 
-- At the end of the last track of the queue, playback ends, also with repeat on. Repeat then needs a `next`.
+- At the end of the last track of the queue, playback ends, also with repeat on.
+- When each search result is already in the queue, `next` on the last track of the queue can block the player. Set `merge_search` to `false` to prevent this.
 - A `seek` message with `seconds` adds an offset in milliseconds to a position in seconds. The player seeks to a wrong position in audio service playback. Use `set_track_position` with a `position` in milliseconds.
 
 ---

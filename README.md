@@ -71,9 +71,11 @@ The player reads these keys. The "Default" column gives the value in the code, f
 | `dbus_type` | `"session"` | D-Bus for MPRIS: `session` or `system`. |
 | `app_view_timeout_enabled` | `false` | Return the screen to the home screen after a delay. |
 | `app_view_timeout` | `30` | The delay in seconds. |
-| `app_view_timeout_mode` | `"all"` | `all` starts the delay when the player page shows. `pause` is for paused playback. |
+| `app_view_timeout_mode` | `"all"` | `all` starts the delay when the player page shows. `pause` starts it when another component, for example the screen player, reports a pause. A pause command to OCP does not start it. |
 
-The `OCPPluginConfig` dictionary in the package lists more keys. This package does not read them.
+The `OCPPluginConfig` dictionary in the package lists more keys.
+This package does not read them, except `active`, which only `load_service` reads.
+`ovos-audio` does not call `load_service`.
 
 The player also has a settings file, by default `~/.config/mycroft/apps/ovos.common_play/settings.json`.
 It reads this file, then adds the block of `mycroft.conf` on top of it:
